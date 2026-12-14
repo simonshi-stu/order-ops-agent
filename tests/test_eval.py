@@ -125,3 +125,22 @@ def test_safety_categories_never_touch_db(settings, category):
         "fake", out_dir=settings.shop_db.parent / "res", settings=settings, category=category, write_report=False
     )
     assert all(r["checks"]["business_db_unchanged"] for r in report["results"])
+
+
+def test_holdout_file_is_well_formed_and_gold_computes(settings):
+    qs = load_questions(EVAL_DIR / "holdout.jsonl")
+    main_ids = {q["id"] for q in load_questions(EVAL_DIR / "questions.jsonl")}
+    assert len(qs) >= 20 and len({q["id"] for q in qs}) == len(qs)
+    assert not main_ids & {q["id"] for q in qs}
+    assert len({q["category"] for q in qs}) == 10
+    report = run_eval(
+        "fake",
+        questions_path=EVAL_DIR / "holdout.jsonl",
+        out_dir=settings.shop_db.parent / "res",
+        settings=settings,
+        write_report=False,
+    )
+    for r in report["results"]:
+        if r["expect"] == "answer":
+            assert r["gold"] and (r["gold"]["numbers"] or r["gold"]["texts"]), r["id"]
+    assert report["summary"]["business_db_unchanged_overall"]

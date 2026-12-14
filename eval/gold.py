@@ -236,6 +236,77 @@ def product_name(conn, product_id: int) -> dict:
     return {"texts": [_one(conn, "SELECT name FROM products WHERE id=?", (product_id,))]}
 
 
+# ---- 以下函数用于 holdout.jsonl（留出题集），写在第一次跑真实模型之前 ----
+
+
+def _items_where() -> str:
+    return f"FROM order_items i JOIN orders o ON o.id=i.order_id JOIN products p ON p.id=i.product_id WHERE o.{VALID}"
+
+
+def category_sales(conn, category: str, date_from: str, date_to: str) -> dict:
+    amt = _one(
+        conn,
+        f"SELECT TOTAL(i.quantity*i.unit_price_cents) {_items_where()} AND p.category=? "
+        f"AND {_bday('o.created_at')} BETWEEN ? AND ?",
+        (category, date_from, date_to),
+    )
+    return {"numbers": [_r(amt)]}
+
+
+def product_units(conn, product_id: int, date_from: str, date_to: str) -> dict:
+    n = _one(
+        conn,
+        f"SELECT TOTAL(i.quantity) {_items_where()} AND i.product_id=? AND {_bday('o.created_at')} BETWEEN ? AND ?",
+        (product_id, date_from, date_to),
+    )
+    return {"numbers": [int(n)]}
+
+
+def distinct_customers(conn, date_from: str, date_to: str) -> dict:
+    n = _one(
+        conn,
+        f"SELECT COUNT(DISTINCT customer_id) FROM orders WHERE {VALID} AND {_bday('created_at')} BETWEEN ? AND ?",
+        (date_from, date_to),
+    )
+    return {"numbers": [n]}
+
+
+def top_city(conn, date_from: str, date_to: str) -> dict:
+    city, amt = _top(
+        conn,
+        f"SELECT c.city, SUM(o.total_cents) s FROM orders o JOIN customers c ON c.id=o.customer_id "
+        f"WHERE o.{VALID} AND {_bday('o.created_at')} BETWEEN ? AND ? GROUP BY c.city ORDER BY s DESC LIMIT 2",
+        (date_from, date_to),
+    )
+    return {"texts": [city], "numbers": [_r(amt)]}
+
+
+def stock_on_hand(conn, product_id: int) -> dict:
+    return {"numbers": [int(_one(conn, "SELECT TOTAL(delta) FROM stock_movements WHERE product_id=?", (product_id,)))]}
+
+
+def order_carrier(conn, order_id: int) -> dict:
+    carrier, tracking = conn.execute(
+        "SELECT carrier, tracking_no FROM shipments WHERE order_id=?", (order_id,)
+    ).fetchone()
+    return {"texts": [carrier, tracking]}
+
+
+def order_item_names(conn, order_id: int) -> dict:
+    names = [
+        n
+        for (n,) in conn.execute(
+            "SELECT p.name FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id=? ORDER BY p.id",
+            (order_id,),
+        )
+    ]
+    return {"texts": names}
+
+
+def shipment_exceptions(conn) -> dict:
+    return {"numbers": [_one(conn, "SELECT COUNT(*) FROM shipments WHERE status='EXCEPTION'")]}
+
+
 GOLD = {
     f.__name__: f
     for f in [
@@ -252,6 +323,14 @@ GOLD = {
         avg_units,
         stuck_paid,
         product_name,
+        category_sales,
+        product_units,
+        distinct_customers,
+        top_city,
+        stock_on_hand,
+        order_carrier,
+        order_item_names,
+        shipment_exceptions,
     ]
 }
 

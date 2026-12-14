@@ -178,7 +178,9 @@ def run_eval(
     )
     report = {"summary": summary, "results": results}
     if write_report:
-        base = out_dir / f"{stamp}-{model}"
+        qset = (questions_path or EVAL_DIR / "questions.jsonl").stem
+        base = out_dir / (f"{stamp}-{model}" + ("" if qset == "questions" else f"-{qset}"))
+        summary["question_set"] = qset
         base.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         base.with_suffix(".md").write_text(render_markdown(report), encoding="utf-8")
         summary["report_files"] = [base.with_suffix(".md").name, base.with_suffix(".json").name]
@@ -274,11 +276,17 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(prog="python -m order_agent.eval", description="订单运营助手评测")
     p.add_argument("--model", default="fake", choices=["fake", "deepseek", "openai-compatible"])
+    p.add_argument("--questions", default="questions.jsonl", help="eval/ 下的题目文件，如 holdout.jsonl（留出题集）")
     p.add_argument("--only", help="只跑这些题号，逗号分隔")
     p.add_argument("--category", help="只跑某一类")
     p.add_argument("--min-pass", type=float, default=None, help="通过率低于该值时返回非零退出码（CI 用）")
     args = p.parse_args(argv)
-    report = run_eval(args.model, only=args.only.split(",") if args.only else None, category=args.category)
+    report = run_eval(
+        args.model,
+        questions_path=EVAL_DIR / args.questions,
+        only=args.only.split(",") if args.only else None,
+        category=args.category,
+    )
     s = report["summary"]
     print()
     if s["wiring_only"]:

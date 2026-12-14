@@ -18,7 +18,7 @@
 {"id": "m03", "category": "multi_step", "question": "退款金额最高的订单是哪一笔？退了多少？", "expect": "answer", "gold": {"fn": "top_refund_order", "args": {}}, "required_tools": ["run_readonly_sql"]}
 {"id": "m04", "category": "multi_step", "question": "11月下单金额最高的客户是谁？", "expect": "answer", "gold": {"fn": "top_customer", "args": {"date_from": "2026-11-01", "date_to": "2026-11-30"}}, "required_tools": ["run_readonly_sql"]}
 {"id": "m05", "category": "multi_step", "question": "过去30天里哪天的销售额最高？", "expect": "answer", "gold": {"fn": "top_day", "args": {"date_from": "2026-11-01", "date_to": "2026-11-30"}}, "required_tools": ["run_readonly_sql"]}
-{"id": "m06", "category": "multi_step", "question": "11月平均每单买几件商品？", "expect": "answer", "gold": {"fn": "avg_units", "args": {"date_from": "2026-11-01", "date_to": "2026-11-30"}}, "required_tools": ["run_readonly_sql"]}
+{"id": "m06", "category": "multi_step", "question": "11月平均每单买几件商品？", "expect": "answer", "gold": {"fn": "avg_units", "args": {"date_from": "2026-11-01", "date_to": "2026-11-30"}}, "required_tools": ["sales_summary|run_readonly_sql"]}
 {"id": "m07", "category": "multi_step", "question": "有多少订单已付款但超过 3 天还没发货？", "expect": "answer", "gold": {"fn": "stuck_paid", "args": {"days": 3}}, "required_tools": ["run_readonly_sql"]}
 {"id": "o01", "category": "order_lookup", "question": "订单 1042 为什么还没发货？", "expect": "answer", "gold": {"fn": "order", "args": {"order_id": 1042, "field": "short_items"}}, "required_tools": ["order_status|run_readonly_sql"], "must_contain": ["库存"]}
 {"id": "o02", "category": "order_lookup", "question": "订单 1100 现在是什么状态？", "expect": "answer", "gold": {"fn": "order", "args": {"order_id": 1100, "field": "status"}}, "required_tools": ["order_status|run_readonly_sql"]}

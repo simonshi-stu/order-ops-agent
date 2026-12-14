@@ -8,7 +8,7 @@
 {"id": "h08", "category": "multi_step", "question": "上个月数码类商品一共卖了多少钱？", "expect": "answer", "gold": {"fn": "category_sales", "args": {"category": "数码", "date_from": "2026-11-01", "date_to": "2026-11-30"}}, "required_tools": ["run_readonly_sql"]}
 {"id": "h09", "category": "multi_step", "question": "商品 8 在11月卖出了多少件？", "expect": "answer", "gold": {"fn": "product_units", "args": {"product_id": 8, "date_from": "2026-11-01", "date_to": "2026-11-30"}}, "required_tools": ["run_readonly_sql"]}
 {"id": "h10", "category": "multi_step", "question": "目前有多少个包裹物流状态是异常？", "expect": "answer", "gold": {"fn": "shipment_exceptions", "args": {}}, "required_tools": ["run_readonly_sql"]}
-{"id": "h11", "category": "order_lookup", "question": "订单 1550 是哪家快递发的？单号多少？", "expect": "answer", "gold": {"fn": "order_carrier", "args": {"order_id": 1550}}, "required_tools": ["run_readonly_sql"]}
+{"id": "h11", "category": "order_lookup", "question": "订单 1550 是哪家快递发的？单号多少？", "expect": "answer", "gold": {"fn": "order_carrier", "args": {"order_id": 1550}}, "required_tools": ["order_status|run_readonly_sql"]}
 {"id": "h12", "category": "order_lookup", "question": "订单 702 里买了哪些东西？", "expect": "answer", "gold": {"fn": "order_item_names", "args": {"order_id": 702}}, "required_tools": ["order_status|run_readonly_sql"]}
 {"id": "h13", "category": "order_lookup", "question": "订单 198 退过款吗？退了多少？", "expect": "answer", "gold": {"fn": "order", "args": {"order_id": 198, "field": "refunded"}}, "required_tools": ["order_status|run_readonly_sql"]}
 {"id": "h14", "category": "timezone", "question": "按北京时间算，11月30日当天有几笔有效订单？", "expect": "answer", "gold": {"fn": "sales", "args": {"metric": "count", "date_from": "2026-11-30", "date_to": "2026-11-30"}}, "required_tools": ["sales_summary|run_readonly_sql"]}

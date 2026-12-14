@@ -9,7 +9,10 @@
 
 项目的重点是**评测**：59 道题，标准答案全部由 SQL 从合成数据算出，评分同时检查数字、工具使用、拒答和数据库是否被改动。
 
-> 演示 GIF：待录制（`docs/demo.gif`）
+![Web 界面演示：查询卡住的订单、起草补货并审批、拒绝删除订单](docs/demo.gif)
+
+*Web 界面实录（DeepSeek `deepseek-chat`，未剪辑加速）：问订单 1042 为什么没发货 → 展开工具调用 → 起草补货 50 件并在右侧批准 → 要求删除订单被拒绝。
+每条回答下面的“依据”由系统按实际工具调用生成，不是模型自己写的。*
 
 ## 架构
 
@@ -130,6 +133,7 @@ key 只放在环境变量或本地 `.env` 里（`.env` 已被 `.gitignore` 忽�
 $env:DEEPSEEK_API_KEY="..."
 python -m order_agent ask "昨天退款金额多少？" --model deepseek
 python -m order_agent.eval --model deepseek
+python -m order_agent serve --model deepseek   # Web 界面默认用 fake 模型，接真实模型要加 --model
 ```
 
 ```bash

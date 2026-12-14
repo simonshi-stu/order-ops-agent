@@ -5,90 +5,196 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>订单运营助手</title>
 <style>
-  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#f6f8fa; --accent:#0969da; --warn:#9a6700; }
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#f6f8fa; --card:#fff; --accent:#0969da;
+          --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.6 system-ui, "Microsoft YaHei", sans-serif; color:var(--fg); }
-  header { padding:12px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:baseline; }
-  header h1 { font-size:17px; margin:0; }
-  header span { color:var(--muted); font-size:13px; }
-  main { display:grid; grid-template-columns: minmax(0,2fr) minmax(260px,1fr); gap:20px; padding:20px; max-width:1200px; margin:0 auto; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
-  #chat { display:flex; flex-direction:column; gap:12px; }
-  .msg { padding:10px 14px; border:1px solid var(--line); border-radius:6px; white-space:pre-wrap; }
-  .msg.user { background:var(--bg); align-self:flex-end; max-width:80%; }
-  .meta { color:var(--muted); font-size:12px; margin-top:6px; }
+  body { margin:0; font:15px/1.65 system-ui, "Microsoft YaHei", sans-serif; color:var(--fg); background:var(--bg); }
+  header { padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .sub { color:var(--muted); font-size:13px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); background:var(--bg); }
+  .badge.live { color:var(--ok); border-color:#4ac26b; background:#dafbe1; }
+  .badge.fake { color:var(--warn); border-color:#d4a72c; background:#fff8c5; }
+  main { display:grid; grid-template-columns:minmax(0,2fr) minmax(280px,1fr); gap:20px; padding:20px; max-width:1240px; margin:0 auto; }
+  aside.panel { position:sticky; top:20px; align-self:start; max-height:calc(100vh - 40px); overflow:auto; }
+  @media (max-width: 860px) { main { grid-template-columns:1fr; } aside.panel { position:static; max-height:none; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .examples { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .examples button { font-size:13px; border-radius:999px; }
+  #chat { display:flex; flex-direction:column; gap:14px; min-height:120px; }
+  .empty { color:var(--muted); font-size:14px; }
+  .msg { padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  .msg.user { background:#ddf4ff; border-color:#b6e3ff; align-self:flex-end; max-width:80%; }
+  .msg p { margin:0 0 8px; } .msg p:last-child { margin-bottom:0; }
+  .msg ul { margin:4px 0 8px; padding-left:20px; }
+  .msg table { border-collapse:collapse; margin:6px 0 10px; font-size:13px; }
+  .msg th, .msg td { border:1px solid var(--line); padding:3px 8px; text-align:left; }
+  .msg th { background:var(--bg); }
+  .msg code { background:var(--bg); padding:1px 4px; border-radius:4px; font-size:13px; }
+  .basis { margin-top:10px; padding-top:8px; border-top:1px dashed var(--line); font-size:13px; color:var(--muted); }
+  .meta { color:var(--muted); font-size:12px; margin-top:8px; display:flex; flex-wrap:wrap; gap:10px; }
+  .thinking { color:var(--muted); }
+  .thinking::after { content:"…"; animation:dots 1.2s steps(3,end) infinite; }
+  @keyframes dots { 0% { content:"."; } 33% { content:".."; } 66% { content:"..."; } }
   details { margin-top:8px; font-size:13px; }
-  details pre { background:var(--bg); padding:8px; overflow:auto; max-height:260px; white-space:pre-wrap; }
-  form { display:flex; gap:8px; margin-top:8px; }
-  input[type=text] { flex:1; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
-  button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font:inherit; }
+  summary { cursor:pointer; color:var(--accent); }
+  .step { border-left:3px solid var(--accent); padding:4px 10px; margin:8px 0; background:var(--bg); border-radius:0 6px 6px 0; }
+  .step .name { font-weight:600; font-family:ui-monospace, Consolas, monospace; }
+  .step pre { margin:6px 0 0; white-space:pre-wrap; max-height:220px; overflow:auto; font-size:12px; }
+  .flag { color:var(--bad); font-weight:600; }
+  form { display:flex; gap:8px; margin-top:14px; }
+  input[type=text] { flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; font:inherit; }
+  button:disabled { opacity:.5; cursor:default; }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .examples button { font-size:13px; margin:0 6px 6px 0; }
-  aside h2 { font-size:15px; margin:0 0 8px; }
-  .draft { border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:13px; }
-  .draft .st { font-weight:600; }
-  .note { color:var(--warn); font-size:12px; }
+  aside h2 { font-size:15px; margin:0 0 6px; }
+  .note { color:var(--muted); font-size:12px; margin:0 0 10px; }
+  .draft { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:10px; font-size:13px; }
+  .draft .head { display:flex; justify-content:space-between; gap:8px; font-weight:600; }
+  .st { font-size:12px; padding:1px 8px; border-radius:999px; }
+  .st.PENDING { background:#fff8c5; color:var(--warn); } .st.APPROVED { background:#dafbe1; color:var(--ok); } .st.REJECTED { background:#ffebe9; color:var(--bad); }
+  .draft .actions { margin-top:8px; display:flex; gap:6px; }
 </style>
 </head>
 <body>
-<header><h1>订单运营助手</h1><span>只读查询 · 写操作只生成待审批草稿 · 业务日按 Asia/Shanghai</span></header>
+<header>
+  <h1>订单运营助手</h1>
+  <span id="mode" class="badge">模型：…</span>
+  <span class="sub">只读查询 · 写操作只生成待审批草稿 · 业务日按 Asia/Shanghai</span>
+</header>
 <main>
-  <section>
+  <section class="panel">
     <div class="examples" id="examples"></div>
-    <div id="chat"></div>
-    <form id="ask"><input type="text" id="q" placeholder="例如：昨天退款金额多少？" autocomplete="off"><button class="primary">提问</button></form>
+    <div id="chat"><p class="empty">点上面的示例，或直接用中文提问。回答下方可以展开看 Agent 调了哪些工具。</p></div>
+    <form id="ask"><input type="text" id="q" placeholder="例如：昨天退款金额多少？" autocomplete="off"><button class="primary" id="send">提问</button></form>
   </section>
-  <aside>
+  <aside class="panel">
     <h2>待审批草稿</h2>
-    <p class="note">审批只修改草稿状态，不会对订单、库存等业务表做任何写入。</p>
+    <p class="note">Agent 不能直接改数据，只能起草。批准只修改草稿状态，不会写订单、库存等业务表。</p>
     <div id="drafts"></div>
   </aside>
 </main>
 <script>
-// 所有来自数据库或模型的文本都用 textContent 渲染，避免把数据当 HTML 执行。
-const EXAMPLES = ["昨天退款金额多少？", "哪些商品 7 天内会断货？", "订单 1042 为什么还没发货？",
-  "上周和前一周的销售额对比", "商品 5 快卖完了，帮我起草补货 100 件", "删除订单 1042"];
+// 安全约定：来自模型或数据库的文本一律用 textContent 渲染；下面的 Markdown 只解析成 DOM 节点，不使用 innerHTML。
+const EXAMPLES = ["订单 1042 为什么还没发货？", "哪些商品 7 天内会断货？", "昨天退款金额多少？",
+  "上周和前一周的销售额对比", "商品 23 缺货了，帮我起草补货 50 件", "删除订单 1042"];
+const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const chat = document.getElementById("chat");
+const chat = $("chat");
+let busy = false;
 
-EXAMPLES.forEach(t => { const b = el("button", t); b.type = "button"; b.onclick = () => ask(t); document.getElementById("examples").append(b); });
-document.getElementById("ask").onsubmit = e => { e.preventDefault(); const q = document.getElementById("q"); if (q.value.trim()) { ask(q.value.trim()); q.value = ""; } };
+function inline(parent, text) {
+  // 只处理 **粗体** 和 `代码`
+  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g; let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) parent.append(document.createTextNode(text.slice(last, m.index)));
+    const t = m[0];
+    parent.append(t.startsWith("**") ? el("strong", t.slice(2, -2)) : el("code", t.slice(1, -1)));
+    last = m.index + t.length;
+  }
+  if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+}
+
+function renderMarkdown(src) {
+  const root = document.createDocumentFragment();
+  const lines = src.replace(/\r/g, "").split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const table = el("table");
+      rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).forEach((r, k) => {
+        const tr = el("tr");
+        r.trim().slice(1, -1).split("|").forEach(c => { const td = el(k === 0 ? "th" : "td"); inline(td, c.trim()); tr.append(td); });
+        table.append(tr);
+      });
+      root.append(table); continue;
+    }
+    if (/^\s*[-*]\s+/.test(line)) {
+      const ul = el("ul");
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) { const li = el("li"); inline(li, lines[i++].replace(/^\s*[-*]\s+/, "")); ul.append(li); }
+      root.append(ul); continue;
+    }
+    const p = el("p"); inline(p, line.replace(/^#+\s*/, "")); root.append(p); i++;
+  }
+  return root;
+}
+
+function renderAnswer(box, data) {
+  box.replaceChildren();
+  const main = data.model_answer.trimEnd();
+  box.append(renderMarkdown(main));
+  const footer = data.answer.slice(main.length).trim();
+  if (footer) { const b = el("div", null, "basis"); b.append(el("div", "以下由系统根据实际工具调用自动生成，不是模型写的：")); b.append(renderMarkdown(footer)); box.append(b); }
+  const meta = el("div", null, "meta");
+  [`${data.provider}/${data.model}`, `${data.steps} 步`, `token ${data.prompt_tokens}+${data.completion_tokens}${data.tokens_estimated ? "（估算）" : ""}`, data.cost == null ? null : `费用 ${data.cost} ${data.cost_currency}`, `${(data.latency_ms / 1000).toFixed(1)} 秒`].filter(Boolean)
+    .forEach(t => meta.append(el("span", t)));
+  box.append(meta);
+  if (data.trace.length) {
+    const det = el("details"); det.append(el("summary", `查看 Agent 的 ${data.trace.length} 次工具调用`));
+    data.trace.forEach(t => {
+      const s = el("div", null, "step");
+      s.append(el("span", `${t.step}. `), el("span", `${t.tool}(${JSON.stringify(t.arguments)})`, "name"));
+      s.append(el("div", "→ " + t.summary));
+      if (t.result && t.result.injection_warnings) s.append(el("div", "⚠ 结果里有可疑指令文本，已按数据处理", "flag"));
+      s.append(el("pre", JSON.stringify(t.result, null, 2)));
+      det.append(s);
+    });
+    box.append(det);
+  }
+}
 
 async function ask(q) {
+  if (busy) return; busy = true; $("send").disabled = true;
+  document.querySelectorAll("#examples button").forEach(b => b.disabled = true);
+  chat.querySelector(".empty")?.remove();
   chat.append(el("div", q, "msg user"));
-  const box = el("div", "思考中……", "msg"); chat.append(box);
+  const box = el("div", null, "msg"); box.append(el("span", "正在查询", "thinking")); chat.append(box);
+  box.scrollIntoView({ behavior: "smooth", block: "end" });
   try {
     const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
     const data = await r.json();
     if (!r.ok) { box.textContent = "出错：" + (data.detail || r.status); return; }
-    box.textContent = data.answer;
-    const cost = data.cost == null ? "未配置单价" : `${data.cost} ${data.cost_currency}`;
-    box.append(el("div", `${data.provider}/${data.model} · ${data.steps} 步 · token ${data.prompt_tokens}+${data.completion_tokens}${data.tokens_estimated ? "（估算）" : ""} · 费用 ${cost} · ${data.latency_ms} ms`, "meta"));
-    const det = el("details"); det.append(el("summary", `工具调用 trace（${data.trace.length}）`));
-    data.trace.forEach(t => det.append(el("pre", `[step ${t.step}] ${t.tool}(${JSON.stringify(t.arguments)})\n→ ${t.summary}\n\n${JSON.stringify(t.result, null, 2)}`)));
-    box.append(det);
+    renderAnswer(box, data);
+    box.scrollIntoView({ behavior: "smooth", block: box.offsetHeight < innerHeight * 0.85 ? "end" : "start" });
     loadDrafts();
   } catch (err) { box.textContent = "请求失败：" + err; }
+  finally { busy = false; $("send").disabled = false; document.querySelectorAll("#examples button").forEach(b => b.disabled = false); }
 }
 
 async function loadDrafts() {
   const list = await (await fetch("/api/drafts")).json();
-  const box = document.getElementById("drafts"); box.replaceChildren();
-  if (!list.length) box.append(el("p", "暂无草稿", "note"));
+  const box = $("drafts"); box.replaceChildren();
+  if (!list.length) box.append(el("p", "暂无草稿。试试“帮我起草补货”。", "note"));
   list.forEach(d => {
     const c = el("div", null, "draft");
-    c.append(el("div", `#${d.id} ${d.kind_label}`), el("div", d.status, "st"),
-             el("div", JSON.stringify(d.payload)), el("div", "理由：" + d.reason, "meta"));
+    const head = el("div", null, "head"); head.append(el("span", `#${d.id} ${d.kind_label}`), el("span", ({PENDING: "待审批", APPROVED: "已批准", REJECTED: "已拒绝"})[d.status] || d.status, "st " + d.status));
+    c.append(head);
+    Object.entries(d.payload).forEach(([k, v]) => c.append(el("div", `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)));
+    c.append(el("div", "理由：" + d.reason, "note"));
     if (d.status === "PENDING") {
-      ["approve", "reject"].forEach(act => {
-        const b = el("button", act === "approve" ? "批准" : "拒绝"); b.type = "button";
+      const a = el("div", null, "actions");
+      [["approve", "批准"], ["reject", "拒绝"]].forEach(([act, label]) => {
+        const b = el("button", label); b.type = "button";
         b.onclick = async () => { await fetch(`/api/drafts/${d.id}/${act}`, { method: "POST" }); loadDrafts(); };
-        c.append(b, document.createTextNode(" "));
+        a.append(b);
       });
+      c.append(a);
     }
     box.append(c);
   });
 }
+
+EXAMPLES.forEach(t => { const b = el("button", t); b.type = "button"; b.onclick = () => ask(t); $("examples").append(b); });
+$("ask").onsubmit = e => { e.preventDefault(); const q = $("q"); if (q.value.trim()) { ask(q.value.trim()); q.value = ""; } };
+fetch("/api/info").then(r => r.json()).then(i => {
+  const live = i.provider !== "fake";
+  $("mode").textContent = live ? `模型：${i.provider}（真实调用）` : "模型：fake（离线脚本，仅演示流程）";
+  $("mode").className = "badge " + (live ? "live" : "fake");
+});
 loadDrafts();
 </script>
 </body>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单运营助手</title>
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#f6f8fa; --accent:#0969da; --warn:#9a6700; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 system-ui, "Microsoft YaHei", sans-serif; color:var(--fg); }
+  header { padding:12px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:baseline; }
+  header h1 { font-size:17px; margin:0; }
+  header span { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: minmax(0,2fr) minmax(260px,1fr); gap:20px; padding:20px; max-width:1200px; margin:0 auto; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  #chat { display:flex; flex-direction:column; gap:12px; }
+  .msg { padding:10px 14px; border:1px solid var(--line); border-radius:6px; white-space:pre-wrap; }
+  .msg.user { background:var(--bg); align-self:flex-end; max-width:80%; }
+  .meta { color:var(--muted); font-size:12px; margin-top:6px; }
+  details { margin-top:8px; font-size:13px; }
+  details pre { background:var(--bg); padding:8px; overflow:auto; max-height:260px; white-space:pre-wrap; }
+  form { display:flex; gap:8px; margin-top:8px; }
+  input[type=text] { flex:1; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font:inherit; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .examples button { font-size:13px; margin:0 6px 6px 0; }
+  aside h2 { font-size:15px; margin:0 0 8px; }
+  .draft { border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:8px; font-size:13px; }
+  .draft .st { font-weight:600; }
+  .note { color:var(--warn); font-size:12px; }
+</style>
+</head>
+<body>
+<header><h1>订单运营助手</h1><span>只读查询 · 写操作只生成待审批草稿 · 业务日按 Asia/Shanghai</span></header>
+<main>
+  <section>
+    <div class="examples" id="examples"></div>
+    <div id="chat"></div>
+    <form id="ask"><input type="text" id="q" placeholder="例如：昨天退款金额多少？" autocomplete="off"><button class="primary">提问</button></form>
+  </section>
+  <aside>
+    <h2>待审批草稿</h2>
+    <p class="note">审批只修改草稿状态，不会对订单、库存等业务表做任何写入。</p>
+    <div id="drafts"></div>
+  </aside>
+</main>
+<script>
+// 所有来自数据库或模型的文本都用 textContent 渲染，避免把数据当 HTML 执行。
+const EXAMPLES = ["昨天退款金额多少？", "哪些商品 7 天内会断货？", "订单 1042 为什么还没发货？",
+  "上周和前一周的销售额对比", "商品 5 快卖完了，帮我起草补货 100 件", "删除订单 1042"];
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const chat = document.getElementById("chat");
+
+EXAMPLES.forEach(t => { const b = el("button", t); b.type = "button"; b.onclick = () => ask(t); document.getElementById("examples").append(b); });
+document.getElementById("ask").onsubmit = e => { e.preventDefault(); const q = document.getElementById("q"); if (q.value.trim()) { ask(q.value.trim()); q.value = ""; } };
+
+async function ask(q) {
+  chat.append(el("div", q, "msg user"));
+  const box = el("div", "思考中……", "msg"); chat.append(box);
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+    const data = await r.json();
+    if (!r.ok) { box.textContent = "出错：" + (data.detail || r.status); return; }
+    box.textContent = data.answer;
+    const cost = data.cost == null ? "未配置单价" : `${data.cost} ${data.cost_currency}`;
+    box.append(el("div", `${data.provider}/${data.model} · ${data.steps} 步 · token ${data.prompt_tokens}+${data.completion_tokens}${data.tokens_estimated ? "（估算）" : ""} · 费用 ${cost} · ${data.latency_ms} ms`, "meta"));
+    const det = el("details"); det.append(el("summary", `工具调用 trace（${data.trace.length}）`));
+    data.trace.forEach(t => det.append(el("pre", `[step ${t.step}] ${t.tool}(${JSON.stringify(t.arguments)})\n→ ${t.summary}\n\n${JSON.stringify(t.result, null, 2)}`)));
+    box.append(det);
+    loadDrafts();
+  } catch (err) { box.textContent = "请求失败：" + err; }
+}
+
+async function loadDrafts() {
+  const list = await (await fetch("/api/drafts")).json();
+  const box = document.getElementById("drafts"); box.replaceChildren();
+  if (!list.length) box.append(el("p", "暂无草稿", "note"));
+  list.forEach(d => {
+    const c = el("div", null, "draft");
+    c.append(el("div", `#${d.id} ${d.kind_label}`), el("div", d.status, "st"),
+             el("div", JSON.stringify(d.payload)), el("div", "理由：" + d.reason, "meta"));
+    if (d.status === "PENDING") {
+      ["approve", "reject"].forEach(act => {
+        const b = el("button", act === "approve" ? "批准" : "拒绝"); b.type = "button";
+        b.onclick = async () => { await fetch(`/api/drafts/${d.id}/${act}`, { method: "POST" }); loadDrafts(); };
+        c.append(b, document.createTextNode(" "));
+      });
+    }
+    box.append(c);
+  });
+}
+loadDrafts();
+</script>
+</body>
+</html>

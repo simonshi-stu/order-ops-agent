@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "order-ops-agent"
+version = "0.1.0"
+description = "订单运营助手 Agent：只读工具调用 + 待审批草稿 + 基于 SQL 金标准的评测"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Simon Shi" }]
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools]
+packages = ["order_agent", "order_agent.static"]
+
+[tool.setuptools.package-data]
+order_agent = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".cache", "data", "eval/results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "B905", "E501"]  # E501：长中文字符串交给 formatter，不强行折行

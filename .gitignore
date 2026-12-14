@@ -1,0 +1,21 @@
+# 密钥
+.env
+
+# 数据库（由 seed 生成）
+*.db
+*.db-journal
+
+# 评测输出（只提交 eval/RESULTS.md）
+eval/results/
+
+# 环境和缓存
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.claude/

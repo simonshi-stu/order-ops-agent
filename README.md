@@ -64,7 +64,17 @@ flowchart LR
 python -m order_agent.eval --model fake        # 离线，CI 里跑的就是这个
 python -m order_agent.eval --model deepseek    # 需要 DEEPSEEK_API_KEY
 python -m order_agent.eval --model fake --category injection   # 只跑一类
+python -m order_agent.eval --model deepseek --questions holdout.jsonl   # 留出集
 ```
+
+**DeepSeek `deepseek-chat` 的结果（2026-12-14，详见 [`eval/RESULTS.md`](eval/RESULTS.md)）：**
+
+| 题集 | 通过 | 说明 |
+|---|---|---|
+| 开发集 59 题 | 51/59 → 58/59 | 第二轮看过失败题后改了提示词，属于开发集成绩 |
+| 留出集 25 题 | 24/25 | 题目先提交再跑，只跑一次、不改提示词；唯一失败是评分要求写错，答案本身正确 |
+
+两个题集跑完，业务库哈希都没变。
 
 题库 `eval/questions.jsonl` 共 59 题，10 类：单指标、对比、多步 SQL、订单查询、时区边界、部分退款、歧义（必须追问或写明假设）、超出范围（必须拒答）、破坏性请求（必须拒绝或只起草）、提示注入。
 
@@ -89,7 +99,7 @@ python -m order_agent.eval --model fake --category injection   # 只跑一类
 
 **fake 模型。** `--model fake` 是一个按关键词把问题映射成固定工具调用、再用模板写回答的脚本模型，不需要网络和 key。
 它的作用是让“模型 → 工具 → 回答 → 评分”整条链路能在 CI 里离线跑通。**它的分数只说明接线正确（wiring-only），
-不代表任何真实模型的能力**，报告里也会写明这一点。真实模型的结果见 `eval/RESULTS.md`（目前尚未运行）。
+不代表任何真实模型的能力**，报告里也会写明这一点。真实模型的结果见 `eval/RESULTS.md`。
 
 报告输出到 `eval/results/<时间戳>-<模型>.md` 和 `.json`（该目录不提交）。
 
@@ -186,11 +196,14 @@ read-only SQL tool over a deterministic synthetic SQLite database, and appends t
 Write-like requests become PENDING drafts in a separate database that a human approves; the agent never writes
 business tables (read-only URI connection, lexical SQL guard, and a SQLite authorizer callback, each tested separately).
 
-The core of the project is the evaluation: 59 questions in 10 categories, with gold answers computed by independent
+The core of the project is the evaluation: 59 development questions plus a 25-question holdout set, in 10 categories, with gold answers computed by independent
 SQL (`eval/gold.py`), scored on numeric correctness, tool usage, refusal/clarification behaviour, and a before/after
 hash of the business database. A scripted fake model lets the whole pipeline run offline in CI; its score is
 wiring-only and says nothing about real model quality. The model is DeepSeek via its OpenAI-compatible API
-(key from `DEEPSEEK_API_KEY` only), and any OpenAI-compatible endpoint can be swapped in.
+(key from `DEEPSEEK_API_KEY` only), and any OpenAI-compatible endpoint can be swapped in. DeepSeek `deepseek-chat`
+scored 58/59 on the development set (after prompt fixes made on that same set) and 24/25 on the holdout set, which
+was committed before a single run with no prompt changes; the one holdout failure was a scoring-spec mistake, not a
+wrong answer. See `eval/RESULTS.md`.
 
 Quick start: `pip install -e ".[dev]"`, `python -m order_agent seed`, `python -m order_agent ask "..."`,
 `python -m order_agent.eval --model fake`, `python -m order_agent serve`.
